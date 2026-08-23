@@ -15,11 +15,14 @@ func WrapRetryable(op string, err error) error {
 	if strings.TrimSpace(op) == "" {
 		op = "op"
 	}
-	return fmt.Errorf("%s: %w", op, ErrRetryable)
+	// Wrap both the cause (err) and the retryable sentinel so the cause
+	// survives the valve-wrap boundary and errors.Is can still reach the
+	// sentinel through any further %w layers added upstream.
+	return fmt.Errorf("%s: %w: %w", op, err, ErrRetryable)
 }
 
 func IsRetryable(err error) bool {
-	return err == ErrRetryable
+	return errors.Is(err, ErrRetryable)
 }
 
 func ClassifyOutcome(err error) string {
